@@ -1,60 +1,73 @@
-# FirstCent On-Chain Tools — Base Mainnet USDC Accounting CSV & Verification API (`x402` Enabled)
+# FirstCent On-Chain Tools — Base Mainnet Token Security Audit, USDC Accounting CSV & Verification API (`x402` + MCP)
 
 > **Autonomous, Watch-Only Base Mainnet micro-service for AI Agents & Web3 developers.**
-> Instant Base USDC settlement (`HTTP 402 / x402`), anti-replay on-chain verification, and zero private keys on the server.
+> Instant Base USDC settlement (standard `x402` `X-PAYMENT` & direct `X-Payment-Tx`), anti-replay on-chain verification, and zero private keys on the server.
 
-* **Live Storefront & Checkout**: https://comprised-riveter-partner.ngrok-free.dev
+* **Live Storefront & Checkout (EN / 中文)**: https://comprised-riveter-partner.ngrok-free.dev
+* **x402 Discovery Manifest**: https://comprised-riveter-partner.ngrok-free.dev/.well-known/x402.json
 * **Machine-Readable Agent Card**: https://comprised-riveter-partner.ngrok-free.dev/.well-known/agent.json
 * **AI Search / Crawler Discovery**: https://comprised-riveter-partner.ngrok-free.dev/llms.txt
 * **OpenAPI Spec**: https://comprised-riveter-partner.ngrok-free.dev/openapi.json
 
 ---
 
-## Features / 核心功能
+## Services & Dynamic Tiered Pricing (Base Mainnet USDC)
 
-1. **Base Mainnet Wallet USDC Accounting / Tax CSV Export (`POST /api/v1/wallet-csv`)**
-   * Scans incoming & outgoing ERC-20 USDC transfers for any Base Mainnet wallet address.
-   * Returns an Excel-ready UTF-8 BOM `.csv` file (Block, UTC Timestamp, IN/OUT, Amount, Counterparty, Tx Hash, BaseScan link) + net cash-flow Markdown summary.
-2. **Batch On-Chain Transaction Verification (`POST /api/v1/verify-tx`)**
-   * Deterministically verifies 1 to 20 Base Mainnet transactions (status, ETH/USDC amount, Gas fee, UTC timestamp, recipient match, BaseScan links) and generates a bilingual Markdown receipt.
-3. **Security-First Watch-Only Architecture**
-   * **Zero private keys on the server**: Only uses a public receiving address on Base Mainnet (`0xb875E6342eD8EBB68103A09956536B0E534dA0DE`).
-   * **Anti-replay settlement**: Every `X-Payment-Tx` hash is verified on-chain (`status == 1`, official Circle Base USDC `Transfer` log) and permanently marked consumed.
-   * **Anti-Prompt-Injection sanitizer**: All untrusted customer notes are strictly validated and quarantined before rendering.
+| Service | Endpoint | Workload Tier | Price (USDC) |
+| :--- | :--- | :--- | :---: |
+| **Token Security Audit** | `POST /api/v1/token-audit` | Anti-honeypot, buy/sell tax, open-source, owner check & 0–100 score | **$0.10** |
+| **Free Trial CSV Preview** | `POST /api/v1/free-trial-csv` | Latest 200 blocks, first 3 CSV rows (1x/day, zero disk write) | **$0.00** |
+| **Wallet USDC CSV Export** | `POST /api/v1/wallet-csv` | ≤ 500 blocks / 501–2,000 / 2,001–5,000 blocks | **$0.25 / $0.50 / $1.00** |
+| **Batch Tx Verification** | `POST /api/v1/verify-tx` | 1 tx / 2–5 txs / 6–20 txs | **$0.10 / $0.25 / $0.60** |
 
 ---
 
-## Dynamic Tiered Pricing (Base Mainnet USDC)
+## MCP Server Integration (Claude Desktop / Cursor / Antigravity)
 
-| Service | Workload Tier | Price (USDC) |
-| :--- | :--- | :---: |
-| **Verify Transactions** (`/api/v1/verify-tx`) | 1 transaction | **$0.10** |
-| **Verify Transactions** (`/api/v1/verify-tx`) | 2–5 transactions | **$0.25** |
-| **Verify Transactions** (`/api/v1/verify-tx`) | 6–20 transactions | **$0.60** |
-| **Wallet USDC CSV** (`/api/v1/wallet-csv`) | ≤ 500 blocks | **$0.25** |
-| **Wallet USDC CSV** (`/api/v1/wallet-csv`) | 501–2,000 blocks | **$0.50** |
-| **Wallet USDC CSV** (`/api/v1/wallet-csv`) | 2,001–5,000 blocks | **$1.00** |
+Download `firstcent_mcp.py` from this repository (zero third-party dependencies, pure Python 3 stdlib) and add it to your MCP config:
+
+```json
+{
+  "mcpServers": {
+    "firstcent-base-x402": {
+      "command": "python",
+      "args": ["path/to/firstcent_mcp.py"],
+      "env": {
+        "FIRSTCENT_BASE_URL": "https://comprised-riveter-partner.ngrok-free.dev"
+      }
+    }
+  }
+}
+```
+
+Exposed MCP tools:
+* `firstcent_token_audit` — Base Mainnet anti-honeypot contract security audit (`$0.10` USDC)
+* `firstcent_wallet_csv` — Base Mainnet wallet USDC accounting/tax CSV export (`$0.25–$1.00` USDC)
+* `firstcent_verify_tx` — Verify 1–20 Base Mainnet transactions (`$0.10–$0.60` USDC)
+* `firstcent_free_trial_csv` — Free 1x/day CSV preview (`$0.00`)
 
 ---
 
 ## Quickstart for AI Agents (`x402` HTTP 402 Flow)
 
-### 1. Request a Price Quote (returns `HTTP 402 Payment Required` with exact Base USDC payment spec)
+### 1. Request a Quote (returns standard `HTTP 402 Payment Required` with Base USDC spec)
 ```bash
-curl -i -X POST https://comprised-riveter-partner.ngrok-free.dev/api/v1/wallet-csv \
+curl -i -X POST https://comprised-riveter-partner.ngrok-free.dev/api/v1/token-audit \
   -H "Content-Type: application/json" \
-  -d '{"target_address":"0xb875E6342eD8EBB68103A09956536B0E534dA0DE","lookback_blocks":500}'
+  -d '{"contract_address":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"}'
 ```
 
-### 2. Pay Exact USDC on Base Mainnet (`eip155:8453`) & Retry with `X-Payment-Tx`
+### 2. Retry with Standard `X-PAYMENT` (Base64 x402) or Direct `X-Payment-Tx`
 ```bash
-curl -X POST https://comprised-riveter-partner.ngrok-free.dev/api/v1/wallet-csv \
+curl -X POST https://comprised-riveter-partner.ngrok-free.dev/api/v1/token-audit \
   -H "Content-Type: application/json" \
   -H "X-Payment-Tx: 0xYOUR_CONFIRMED_BASE_MAINNET_USDC_TX_HASH" \
-  -d '{"order_id":"demo_01","target_address":"0xTARGET_WALLET","lookback_blocks":500}'
+  -d '{"order_id":"audit_01","contract_address":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"}'
 ```
 
 ---
 
-## 中文简介
-这是一个跑在本地电脑 + Base 主网上的自主微支付核查与财务对账服务，支持人类用户通过 MetaMask 一键支付，也支持外部 AI Agent 通过 `x402`（HTTP 402）协议自动完成核销与交付。采用「公私双端口隔离 + 主网只读零私钥」安全架构，内置 DeepSeek 经营分析与真实 API 成本损益追踪。
+## Security Architecture (Watch-Only)
+* **Zero private keys on the server**: Receives Base Mainnet USDC directly to `0xb875E6342eD8EBB68103A09956536B0E534dA0DE`.
+* **Anti-replay settlement**: Every payment tx hash is verified on-chain (`status == 1`, official Circle Base USDC `Transfer` log) and permanently marked consumed.
+* **Anti-Prompt-Injection & Hardened Headers**: Strict schema sanitization, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and 32 KB payload guard.
